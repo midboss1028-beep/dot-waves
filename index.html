@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>圆点波浪</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:0}
+canvas:focus-visible{outline:1px solid #888;outline-offset:-2px}
+[hidden]{display:none!important}
+section{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(820px,94vw);background:#101010f2;border:1px solid #ffffff1f;box-shadow:0 10px 40px #0008;border-radius:20px;padding:13px 23px 16px;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);user-select:none}
+header,nav,label{display:flex;align-items:center}
+header,label{justify-content:space-between}
+header{margin-bottom:14px}
+nav{gap:6px}
+strong{font-size:15px;letter-spacing:.07em;font-weight:550}
+button{color:inherit;background:#ffffff0d;border:0;border-radius:50px;min-width:34px;height:34px;display:grid;place-items:center;cursor:pointer;font:inherit}
+button:hover{background:#ffffff25}button:focus-visible{outline:1px solid white}
+button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+#sliders{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 28px}
+label{font-size:13px;color:#eee;cursor:pointer}
+output{font:12px ui-monospace,"SF Mono",monospace;color:#aaa;font-variant-numeric:tabular-nums}
+#sliders>div{min-width:0}
+input{appearance:none;-webkit-appearance:none;width:100%;height:22px;cursor:pointer;margin:2px 0 0;display:block;touch-action:none;
+background:linear-gradient(to right,#eee var(--progress),#383838 var(--progress)) left center/100% 2px no-repeat}
+input::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border-radius:100%;background:#fff;box-shadow:0 0 0 1px #0004;transition:transform .16s}
+input:active::-webkit-slider-thumb,input:hover::-webkit-slider-thumb{transform:scale(1.33)}
+input::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:100%;background:white}
+input:focus-visible{outline:1px solid #777;outline-offset:3px}
+@media(max-width:620px){#sliders{grid-template-columns:1fr 1fr;gap:9px 24px}section{padding:11px 18px 12px;bottom:max(9px,env(safe-area-inset-bottom))}label{font-size:12px}}
+@media(max-height:510px){section{max-height:46dvh;overflow:auto;bottom:6px;padding:6px 15px 8px}header{margin-bottom:3px}#sliders{gap:3px 18px}input{height:18px}label{font-size:12px}}
+section{max-height:57dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:#444 transparent}
+header{margin-bottom:11px}
+#forms{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:16px}
+#forms button,#auto{display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;color:#bcbcbc;border-radius:9px;transition:color .2s,background .2s}
+#forms button{height:37px;background:#1e1e1e}
+#forms button:hover{background:#303030}
+#forms svg{width:25px;height:16px;stroke-width:1.55}
+#forms button[aria-pressed=true],#auto[aria-pressed=true]{background:#eee;color:#090909}
+#auto{padding:0 12px;border-radius:22px;font-size:12px}
+#sliders{row-gap:10px}
+#sliders>div:nth-child(n+9){border-top:1px solid #ffffff16;padding-top:12px}
+@media(max-width:720px){
+  #forms{grid-template-columns:repeat(3,1fr);margin-bottom:12px}
+  #forms button{height:31px;font-size:12px}
+  #forms svg{width:22px}
+  header{margin-bottom:8px}
+  #sliders{row-gap:5px}
+  #sliders>div:nth-child(n+11){border:0;padding:0}
+  #sliders>div:nth-child(9),#sliders>div:nth-child(10){padding-top:8px}
+  #auto{padding:0 8px}
+  section{max-height:61dvh}
+}
+@media(max-width:365px){#auto svg{display:none}nav{gap:3px}section{padding-inline:12px}strong{font-size:13px}}
+@media(max-height:510px){section{max-height:45dvh}#forms{margin-bottom:6px}#forms button{height:29px}#sliders{row-gap:3px}}
+</style>
+</head>
+<body>
+<canvas tabindex="0" role="button" aria-controls="panel" aria-expanded="true" aria-label="圆点波浪。移动鼠标或滑动手指扰动波浪，点按显示设置，空格暂停，F 全屏。"></canvas>
+<section id="panel" aria-label="动画设置">
+<header><strong>圆点波浪</strong><nav>
+<button id="auto" aria-pressed="false" title="每个波浪周期切换一种波形"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9a7 7 0 0 1 12-4l2 2m-4 0h4V3M17 11a7 7 0 0 1-12 4l-2-2m4 0H3v4"/></svg>轮换</button>
+<button id="play" aria-label="暂停" title="暂停 / 播放 · 空格"><svg viewBox="0 0 20 20"><path id="symbol" d="M7 4V16M13 4V16" stroke-width="3"/></svg></button>
+<button id="reset" title="还原设置" aria-label="还原设置"><svg viewBox="0 0 20 20"><path d="M3.5 8a7 7 0 1 1 .9 6M3.5 3.2V8H8"/></svg></button>
+<button id="full" title="全屏 · F" aria-label="切换全屏"><svg viewBox="0 0 20 20"><path d="M3 8V3H8M12 3H17V8M17 12V17H12M8 17H3V12"/></svg></button>
+<button id="close" title="隐藏 · Esc" aria-label="隐藏设置"><svg viewBox="0 0 20 20"><path d="M4 4L16 16M4 16L16 4"/></svg></button>
+</nav></header>
+<div id="forms" role="group" aria-label="波浪形态"></div>
+<div id="sliders"></div>
+</section>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = document.querySelector('canvas'), ctx=canvas.getContext('2d',{alpha:false});
+const TAU=2*Math.PI, {sin,cos,exp,pow,abs,min,max}=Math;
+const smooth = v => { v=max(0,min(1,v)); return v*v*(3-2*v) };
+const peak = x => exp(-x*x);
+const defaults={speed:1,wave:1,size:1,fade:1,wavelength:1,push:1,range:1,recovery:1.8,span:.92,height:.54,posX:.5,posY:.5};
+const opt={...defaults},target={...defaults};
+let center=0,goalCenter=0,goalScale=1;
+let W,H,scale,aspect,clock=6.75,previous=0,paused=false,frame=0;
+
+// 预先绘制不同焦距的白色圆点，逐帧只改变位置、直径、透明度。
+const sprites=Array.from({length:25},(_,i)=>{
+  const s=document.createElement('canvas'); s.width=s.height=96;
+  const c=s.getContext('2d'), blur=.045+.69*i/24;
+  const g=c.createRadialGradient(48,48,0,48,48,48);
+  for(let j=0;j<=64;j++) {
+    const weight=1-smooth((j/32-1+blur)/(2*blur));
+    g.addColorStop(j/64,'rgba(255,255,255,'+weight+')');
+  }
+  c.fillStyle=g;c.fillRect(0,0,96,96);return s;
+});
+function layout(){
+  const panelTop=$('panel').hidden?innerHeight:$('panel').getBoundingClientRect().top;
+  const area=H*(panelTop/innerHeight);
+  goalCenter=area*.5;
+  goalScale=min(W/1160,area/(350*aspect));
+}
+function resize(){
+  const dpr=min(3,window.devicePixelRatio||1);
+  W=canvas.width=Math.round(innerWidth*dpr);
+  H=canvas.height=Math.round(innerHeight*dpr);
+  // 竖屏稍微加厚波带，保持圆点正圆。
+  aspect=min(1.65,max(1,H/W));
+  layout();scale=goalScale;center=goalCenter;
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';draw();
+}
+
+// 指针扰动和八秒主波分开计时。每段轨迹按经过的距离采样，快划也不会跳过中间的点。
+let elapsed=0, pointer=null,press=null,dragged=false;
+const wakes=[], offsets=new Map();
+function stir(e){
+  if(!e.isPrimary||!scale)return;
+  const x=(e.clientX/innerWidth-.5)*W/scale, y=(e.clientY/innerHeight*H-center)/scale;
+  if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>6)dragged=true;
+  if(paused)return;
+  const old=pointer;
+  if(old&&old.x===x&&old.y===y&&e.type!=='pointerdown')return;
+  const fresh=!old||elapsed-old.at>1.2;
+  const distance=fresh?0:Math.hypot(x-old.x,y-old.y);
+  const n=Math.max(1,Math.ceil(distance/22));
+  const speed=distance/max(12,e.timeStamp-(old?.ms??0));
+  for(let k=1;k<=n;k++){
+    const f=k/n;
+    const sx=fresh?x:old.x+(x-old.x)*f,sy=fresh?y:old.y+(y-old.y)*f;
+    const last=wakes[wakes.length-1];
+    if(abs(sy)>center/scale+20||abs(sx)>W/(2*scale)+20)continue;
+    if(last&&Math.hypot(sx-last.x,sy-last.y)<21&&elapsed-last.at<.24)continue;
+    wakes.push({x:sx,y:sy,at:elapsed,power:.65+.35*min(1,speed)});
+  }
+  if(wakes.length>48)wakes.splice(0,wakes.length-48);
+  pointer={x,y,at:elapsed,ms:e.timeStamp};
+}
+canvas.addEventListener('pointermove',stir);
+canvas.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary)return;
+  press={x:e.clientX,y:e.clientY};dragged=false;stir(e);
+});
+window.addEventListener('pointerup',()=>{press=null});
+function release(){pointer=null;press=null}
+canvas.addEventListener('pointerleave',release);
+canvas.addEventListener('pointercancel',release);
+window.addEventListener('blur',release);
+
+// 位移和高光都经过阻尼弹簧。解析积分不依赖刷新率，鼠标离开也保留原来的速度。
+function spring(s,k,target,dt,rate){
+  const x=s[k]-target,v=s[k+1],a=v+rate*x,d=exp(-rate*dt);
+  s[k]=target+(x+a*dt)*d;
+  s[k+1]=(v-rate*a*dt)*d;
+}
+function disturb(id,x,y,dt){
+  let s=offsets.get(id);
+  if(!s&&!wakes.length&&!pointer)return null;
+  let tx=0,ty=0,light=0;
+  if(pointer){
+    const dx=x-pointer.x,dy=y-pointer.y,dist=Math.sqrt(dx*dx+dy*dy+110);
+    const weight=(1-smooth((elapsed-pointer.at-.09)/.86))*peak(dist/(93*opt.range));
+    tx=dx/dist*53*weight;ty=dy/dist*53*weight;
+    light=weight;
+  }
+  // 运动轨迹上每个采样点激发一个向外扩散、交叠后消散的波环。
+  let rx=0,ry=0,shine=0;
+  for(const q of wakes){
+    const dx=x-q.x,dy=y-q.y,d2=dx*dx+dy*dy;
+    if(d2>115600*opt.range*opt.range)continue;
+    const age=elapsed-q.at,dist=Math.sqrt(d2+64),band=dist/opt.range-178*age;
+    if(abs(band)>126)continue;
+    const e=q.power*peak(band/58)*exp(-2.35*age)*smooth(age/.09)*(1-smooth((age-1.05)/.5));
+    const h=e*cos(band*.052);
+    rx+=dx/dist*h;ry+=dy/dist*h;
+    shine+=e;
+  }
+  tx+=20*Math.tanh(rx*.38);
+  ty+=22*Math.tanh(ry*.38);
+  light+=.63*Math.tanh(shine*.38);
+  if(!s){
+    if(abs(tx)+abs(ty)+light<.001)return null;
+    s=new Float64Array(6);offsets.set(id,s);
+  }
+  spring(s,0,tx*opt.push,dt,21);spring(s,2,ty*opt.push,dt,21);spring(s,4,light*opt.push,dt,16);
+  if(!light&&abs(s[0])+abs(s[1])+abs(s[2])+abs(s[3])+s[4]+abs(s[5])<.0001){
+    offsets.delete(id);return null;
+  }
+  return s;
+}
+
+
+// 每种波形返回同一个圆点的水平偏移、垂直偏移、波高、光强和前后景。
+// 初始网格和粒子编号不变，切换时不会出现重影或重置鼠标扰动。
+const forms=[
+  ['原浪','M1 9 Q5 1 10 8 T20 7 T29 8',(v,d,t,j,swell)=>{
+    const a=6.06*v-1.4*d+2*t+1.42+.58*sin(t-2.3*v);
+    const b=4.65*v+2.2*d-t-.3;
+    const w=sin(a)*.67+sin(b)*.33;
+    return [5.4*cos(a)+3.8*sin(b),27*w+7*sin(3.5*v+t)+6*d*cos(a),w,
+            pow(.5+.5*cos(a-.18),2.6),peak((d-.10-.2*sin(3*v+t-1.3))/.64)];
+  }],
+  ['长涌','M1 8 C6 -1 11 0 15 8 S25 17 29 8',(v,d,t)=>{
+    const a=4.45*v-2*t-.42*d, w=sin(a);
+    return [12*cos(a),60*w-31*d+7*sin(2*a+.5),w,pow(.5+.5*w,2),peak((d+.22*cos(a))/.63)];
+  }],
+  ['环波','M15 1 A14 7 0 1 0 15.01 1 M15 5 A7 3 0 1 0 15.01 5',(v,d,t)=>{
+    const r=Math.sqrt(v*v+.148*d*d+.0008),a=r*19-4*t;
+    const h=sin(a),dr=16*h*(1-.32*min(1,r));
+    return [dr*v/r,dr*.38*d/r+13*cos(a),h,pow(.5+.5*cos(a-.35),3),.52+.46*cos(a)];
+  }],
+  ['双螺旋','M1 8 Q8 -4 15 8 T29 8 M1 8 Q8 20 15 8 T29 8',(v,d,t,j,swell)=>{
+    const a=7*v-2*t+.34*d, side=(j%2===0?1:-1);
+    const front=.5+.5*side*cos(a),w=side*sin(a);
+    const fold=min(1,opt.wave)/max(.001,opt.wave*(.7+.3*swell));
+    return [7*side*cos(a),54*w-73*d*fold,w,front*front,front];
+  }],
+  ['脉冲','M1 9 H8 L12 2 L16 15 L20 6 L23 9 H29',(v,d,t)=>{
+    const a=6.28*v-2*t-.42*d;
+    const hit=pow(.5+.5*cos(a),12),back=pow(.5+.5*cos(a-.98),7);
+    const w=hit-.56*back;
+    return [-19*sin(a)*hit, -78*w-45*d+5*sin(a),w,hit, .3+.7*max(hit,back)];
+  }],
+  ['流风','M1 4 Q6 1 12 4 T26 4 M4 9 Q10 6 15 9 T29 9 M1 14 Q6 11 12 14 T22 14',(v,d,t)=>{
+    const a=9*v+3*d-2*t+1.3*sin(4*v+t),b=13*v-4*d+3*t+sin(6*v+d-t);
+    const w=.5*sin(a)+.32*cos(b)+.18*sin(2.2*d+21*v-4*t);
+    return [21*cos(a)+7*sin(b),42*w+14*sin(5*v+2*t),w,pow(.5+.5*cos(a+.65*sin(b)),2),.5+.46*sin(b)];
+  }]
+];
+let selected=0,cycling=false,cycleAge=0;
+const mix=forms.map((_,i)=>Number(i===0)), guide=mix.slice();
+function autoplay(on){
+  cycling=on;cycleAge=0;
+  $('auto').setAttribute('aria-pressed',String(on));
+}
+function choose(i,manual=true){
+  if(manual)autoplay(false);
+  selected=i;
+  for(const [n,button] of [...$('forms').children].entries()){
+    button.setAttribute('aria-pressed',String(n===i));
+  }
+  if(paused)draw();
+}
+forms.forEach(([name,path],i)=>{
+  const button=document.createElement('button');
+  button.innerHTML='<svg viewBox="0 0 30 16" aria-hidden="true"><path d="'+path+'"/></svg>'+name;
+  button.onclick=()=>choose(i);
+  $('forms').appendChild(button);
+});
+$('auto').onclick=()=>autoplay(!cycling);
+function morph(dt){
+  if(cycling&&!paused){
+    cycleAge+=dt*opt.speed;
+    if(cycleAge>=8){cycleAge-=8;choose((selected+1)%forms.length,false)}
+  }
+  // 两级平滑滤波。即便连续快速切换，位置和切换速度也保持连续。
+  const f=paused?1:1-exp(-dt*6.4);
+  for(let n=0;n<mix.length;n++){
+    const goal=Number(n===selected);
+    guide[n]+=(goal-guide[n])*f;
+    mix[n]+=(guide[n]-mix[n])*f;
+    if(abs(mix[n]-goal)<1e-7&&abs(guide[n]-goal)<1e-7)mix[n]=guide[n]=goal;
+  }
+}
+
+function draw(dt=0){
+  morph(dt);
+  // 指数平滑参数，拖动滑块不会重置波相或改变正在传播的波纹年龄。
+  const k=paused?1:1-exp(-dt*15);
+  for(const name in target)opt[name]=paused?target[name]:opt[name]+(target[name]-opt[name])*k;
+  center+=(goalCenter-center)*k;scale+=(goalScale-scale)*k;
+  elapsed+=dt*defaults.recovery/opt.recovery;
+  while(wakes.length&&elapsed-wakes[0].at>=1.55)wakes.shift();
+  if(pointer&&elapsed-pointer.at>1.2)pointer=null;
+  ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  const t=clock*TAU/8;
+  const fade=opt.fade;
+  // 相位均为整倍数，八秒首尾连续。两次较深的淡出对应参考里的光扫过。
+  const swell=0.5+0.5*cos(t+1.00);
+  const dim=2*t-2.78, dusk=t+.08;
+  const driftX=4.1*sin(t+.95),driftY=3.8*cos(t-1.6);
+  // 只展开点心坐标，保持粒子圆形。扰动在展开后的屏幕坐标中计算。
+  const sx=opt.span*W/(1040*scale),sy=opt.height*2*center/(245*scale);
+  const ox=(opt.posX-.5)*W/scale,oy=(opt.posY-.5)*2*center/scale;
+  const dz=9.55, dx=8*dz, shear=3*dz;
+  for(let j=-13;j<=13;j++){
+    const z=j*dz, depth=z/110;
+    // 每一排横移三格，每八排重复，形成交错的斜向点阵。
+    for(let i=-8;i<=8;i++){
+      const x=i*dx+(j*shear)%dx;
+      if(abs(x)>555)continue;
+      const u=x/520;
+      const v=u/opt.wavelength;
+      let mx=0,my=0,w=0,near=0,front=0;
+      for(let n=0;n<forms.length;n++){
+        const weight=mix[n];
+        if(!weight)continue;
+        const field=forms[n][2](v,depth,t,j,swell);
+        mx+=field[0]*weight;my+=field[1]*weight;
+        w+=field[2]*weight;near+=field[3]*weight;front+=field[4]*weight;
+      }
+      const edge=smooth((1-abs(u))/.19)*smooth((1-abs(depth))/.56);
+      const lift=opt.wave*(.7+.3*swell);
+      const px=x+driftX*opt.wave+lift*mx;
+      const py=z+driftY*opt.wave+lift*my;
+      const strength=(.26+.74*swell)*(.18+.82*near);
+      const r=(1.68+.59*swell+(.75+.38*depth)*strength*(3.15+1.58*front)+.48*(w+1))*opt.size;
+      const focus=min(1,.09+.51*abs(depth)+.34*(1-front)+.12*strength);
+      const brightness=(.57+.31*front+.23*near+.07*sin(4.65*v+2.2*depth-t-.3))*(1-.28*focus);
+      // 各处略微错时淡出，保留波纹的传播感。
+      const delay=.23*u-.12*depth+.08*w;
+      const pulse=1-fade*(.83*pow(.5+.5*cos(dim-delay),16)+.71*pow(.5+.5*cos(dusk-delay*.55),58));
+      const alpha=edge*max(0,pulse)*min(1,brightness);
+      if(alpha<.004)continue;
+      const bx=ox+px*sx,by=oy+py*sy;
+      const s=disturb((j+13)*17+i+8,bx,by,dt);
+      const glint=s?s[4]:0;
+      const radius=r*scale*(1+.32*(aspect-1))*(1+.24*glint);
+      const X=W*.5+(bx+(s?s[0]:0))*scale,Y=center+(by+(s?s[2]:0))*scale;
+      ctx.globalAlpha=alpha+(edge-alpha)*min(1,.58*glint);
+      ctx.drawImage(sprites[Math.round(focus*24)],X-2*radius,Y-2*radius,radius*4,radius*4);
+    }
+  }
+  ctx.globalAlpha=1;
+}
+function animate(now){
+  const dt=previous?min(.05,max(0,(now-previous)/1000)):0;
+  clock=(clock+dt*opt.speed)%8;
+  previous=now;draw(dt);frame=requestAnimationFrame(animate);
+}
+function schedule(){
+  cancelAnimationFrame(frame);previous=0;
+  if(!paused&&!document.hidden)frame=requestAnimationFrame(animate);
+}
+function toggle(){
+  paused=!paused;
+  $('symbol').setAttribute('d',paused?'M6 4L15 10L6 16Z':'M7 4V16M13 4V16');
+  $('play').setAttribute('aria-label',paused?'播放':'暂停');schedule();
+}
+function panel(open){
+  $('panel').hidden=!open;canvas.setAttribute('aria-expanded',String(open));layout();if(paused)draw();
+}
+function fullscreen(){
+  const action=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+  action?.catch(()=>{});
+}
+if(!document.fullscreenEnabled)$('full').hidden=true;
+const sliders=[];
+for(const [key,label,lo,hi,step] of [
+  ['wave','波浪振幅',0,2.5,.05],['wavelength','波长',.5,2,.05],
+  ['speed','波速',.1,2.5,.05],['size','圆点大小',.4,2.5,.05],
+  ['fade','渐隐程度',0,1,.01],['push','扰动强度',0,2,.05],
+  ['range','影响范围',.4,2,.05],['recovery','复原时间',.6,4.5,.1],
+  ['span','整体宽度',.15,1,.01],['height','整体高度',.08,1,.01],
+  ['posX','水平位置',0,1,.01],['posY','垂直位置',0,1,.01]
+]){
+  const cell=document.createElement('div');
+  cell.innerHTML='<label for="'+key+'">'+label+'<output></output></label><input id="'+key+'" type="range" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+defaults[key]+'">';
+  $('sliders').appendChild(cell);
+  const input=$(key);
+  const update=()=>{
+    const val=target[key]=Number(input.value);
+    cell.querySelector('output').value=['fade','span','height','posX','posY'].includes(key)?Math.round(val*100)+'%':key==='recovery'?val.toFixed(1)+' s':val.toFixed(2)+'×';
+    input.style.setProperty('--progress',(val-lo)/(hi-lo)*100+'%');
+    if(paused)draw();
+  };
+  input.oninput=update;sliders.push(()=>{input.value=defaults[key];update()});
+}
+$('reset').onclick=()=>{choose(0);sliders.forEach(reset=>reset())};
+$('play').onclick=toggle;$('full').onclick=fullscreen;$('close').onclick=()=>panel(false);
+canvas.onclick=()=>{if(!dragged)panel($('panel').hidden);dragged=false};
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.altKey||e.ctrlKey||e.repeat)return;
+  if(e.key==='Escape')panel(false);
+  if(e.code==='Space'&&e.target.closest('#forms')){e.preventDefault();toggle();return}
+  if(!$('panel').hidden&&e.target.matches('button,input')&&e.key!=='h'&&e.key!=='f')return;
+  if(e.key===' '){e.preventDefault();toggle()}
+  if(e.key.toLowerCase()==='f')fullscreen();
+  if(e.key.toLowerCase()==='h'||e.key==='Enter')panel($('panel').hidden);
+});
+document.addEventListener('visibilitychange',schedule);
+window.addEventListener('resize',resize);
+resize();$('reset').click();schedule();
+new ResizeObserver(()=>{layout();if(paused)draw()}).observe($('panel'));
+</script>
+</body>
+</html>
